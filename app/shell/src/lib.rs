@@ -415,7 +415,7 @@ async fn pubblica(testo: String, rete: tauri::State<'_, Rete>, op: tauri::State<
     }
     .await;
     op.in_corso.store(false, Ordering::SeqCst);
-    esito.map(|_| Post { id: evento.id, autore: evento.pubkey, creato: evento.created_at, testo: evento.content, nome: None, bandierine: vec![], mi_piace: 0, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None })
+    esito.map(|_| Post { id: evento.id, autore: evento.pubkey, creato: evento.created_at, testo: evento.content, nome: None, bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None })
 }
 
 /// Il TUO profilo com'è sul nodo (per precompilare il modulo). Ok(None): non ne hai ancora uno.
@@ -613,7 +613,7 @@ async fn media_pubblica(sezione: String, titolo: String, testo: String, rete: ta
     esito?;
     *scelto.0.lock().unwrap() = None;
     let file = m4tr1x_protocol::file_da_evento(&scheda).ok_or("scheda non leggibile")?;
-    Ok(Media { id: scheda.id, autore: scheda.pubkey, nome: None, testo: scheda.content, creato: scheda.created_at, file: file.into(), bandierine: vec![], mi_piace: 0, mio_mi_piace: None })
+    Ok(Media { id: scheda.id, autore: scheda.pubkey, nome: None, testo: scheda.content, creato: scheda.created_at, file: file.into(), bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None })
 }
 
 /// Fase dell'operazione sui file in corso, per l'interfaccia.
@@ -765,7 +765,7 @@ async fn celle_pubblica(sezione: String, titolo: String, testo: String, rete: ta
     esito?;
     *alveare.pronto.lock().unwrap() = None;
     let file = m4tr1x_protocol::file_da_evento(&scheda).ok_or("scheda non leggibile")?;
-    Ok(Media { id: scheda.id, autore: scheda.pubkey, nome: None, testo: scheda.content, creato: scheda.created_at, file: file.into(), bandierine: vec![], mi_piace: 0, mio_mi_piace: None })
+    Ok(Media { id: scheda.id, autore: scheda.pubkey, nome: None, testo: scheda.content, creato: scheda.created_at, file: file.into(), bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None })
 }
 
 /// Gruppi di un reel tenuti come pixel: quello che si guarda e il prossimo. Il resto del reel resta a pezzi
@@ -1144,7 +1144,7 @@ async fn forum_rispondi(id: String, testo: String, rete: tauri::State<'_, Rete>,
     let tags = m4tr1x_protocol::tag_risposta(&id).map_err(|e| e.to_string())?;
     let evento = firma_con_la_mia_identita(&chiavi, 1, &testo, &tags).map_err(|e| format!("risposta non firmata: {e}"))?;
     pubblica_nel_forum(&rete, &op.forum, &evento).await?;
-    Ok(Post { id: evento.id, autore: evento.pubkey, creato: evento.created_at, testo: evento.content, nome: None, bandierine: vec![], mi_piace: 0, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None })
+    Ok(Post { id: evento.id, autore: evento.pubkey, creato: evento.created_at, testo: evento.content, nome: None, bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None })
 }
 
 /// Fase del forum in corso, per l'interfaccia.

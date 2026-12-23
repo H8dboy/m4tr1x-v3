@@ -59,6 +59,8 @@ pub struct Post {
     pub bandierine: Vec<Bandierina>,
     /// persone diverse che hanno messo "mi piace" (I-69)
     pub mi_piace: u32,
+    /// `mi_piace` è un "almeno": il nodo ne ha altri (I-69)
+    pub mi_piace_oltre: bool,
     /// la TUA reazione, se c'è (id dell'evento, per toglierla)
     pub mio_mi_piace: Option<String>,
     /// se la voce è una ricondivisione (I-73): chi l'ha fatta e l'id della ricondivisione (per toglierla se è tua)
@@ -91,9 +93,9 @@ impl Notifica {
 /// Reazioni per id di contenuto, come le conta m4tr1x-feed.
 pub type Reazioni = std::collections::HashMap<String, m4tr1x_feed::Reazioni>;
 
-/// (quante, mia) per il contenuto `id`.
-fn reazioni_di(r: &Reazioni, id: &str) -> (u32, Option<String>) {
-    r.get(id).map(|x| (x.quante, x.mia.clone())).unwrap_or((0, None))
+/// (quante, oltre, mia) per il contenuto `id`.
+fn reazioni_di(r: &Reazioni, id: &str) -> (u32, bool, Option<String>) {
+    r.get(id).map(|x| (x.quante, x.oltre, x.mia.clone())).unwrap_or((0, false, None))
 }
 
 /// Bandierine per id di contenuto, come arrivano dal nodo (m4tr1x-feed, già controllate dal trasporto).
@@ -148,7 +150,7 @@ impl Feed {
     pub fn con_reazioni(mut self, r: Option<&Reazioni>) -> Self {
         if let Some(r) = r {
             for p in &mut self.post {
-                (p.mi_piace, p.mio_mi_piace) = reazioni_di(r, &p.id);
+                (p.mi_piace, p.mi_piace_oltre, p.mio_mi_piace) = reazioni_di(r, &p.id);
             }
         }
         self
@@ -174,7 +176,7 @@ impl From<m4tr1x_feed::Feed> for Feed {
                 .into_iter()
                 .map(|p| {
                     let (ricondiviso_da, ricondivisione) = p.ricondivisione.map(|r| (Some(r.da), Some(r.id))).unwrap_or((None, None));
-                    Post { id: p.id, autore: p.autore, creato: p.creato, testo: p.testo, nome: p.nome, bandierine: vec![], mi_piace: 0, mio_mi_piace: None, ricondiviso_da, ricondivisione }
+                    Post { id: p.id, autore: p.autore, creato: p.creato, testo: p.testo, nome: p.nome, bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None, ricondiviso_da, ricondivisione }
                 })
                 .collect(),
             scartati: u32::try_from(f.scartati).unwrap_or(u32::MAX),
@@ -255,12 +257,14 @@ pub struct Media {
     pub bandierine: Vec<Bandierina>,
     /// persone diverse che hanno messo "mi piace" (I-69), e la TUA reazione
     pub mi_piace: u32,
+    /// `mi_piace` è un "almeno": il nodo ne ha altri (I-69)
+    pub mi_piace_oltre: bool,
     pub mio_mi_piace: Option<String>,
 }
 
 impl From<m4tr1x_feed::Media> for Media {
     fn from(m: m4tr1x_feed::Media) -> Self {
-        Self { id: m.id, autore: m.autore, nome: m.nome, testo: m.testo, creato: m.creato, file: m.file.into(), bandierine: vec![], mi_piace: 0, mio_mi_piace: None }
+        Self { id: m.id, autore: m.autore, nome: m.nome, testo: m.testo, creato: m.creato, file: m.file.into(), bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None }
     }
 }
 
@@ -278,7 +282,7 @@ impl Galleria {
     pub fn con_reazioni(mut self, r: Option<&Reazioni>) -> Self {
         if let Some(r) = r {
             for m in &mut self.media {
-                (m.mi_piace, m.mio_mi_piace) = reazioni_di(r, &m.id);
+                (m.mi_piace, m.mi_piace_oltre, m.mio_mi_piace) = reazioni_di(r, &m.id);
             }
         }
         self
@@ -386,7 +390,7 @@ impl DiscussioneAperta {
     pub fn con_reazioni(mut self, r: Option<&Reazioni>) -> Self {
         if let Some(r) = r {
             for p in &mut self.risposte {
-                (p.mi_piace, p.mio_mi_piace) = reazioni_di(r, &p.id);
+                (p.mi_piace, p.mi_piace_oltre, p.mio_mi_piace) = reazioni_di(r, &p.id);
             }
         }
         self
@@ -402,7 +406,7 @@ impl From<m4tr1x_feed::DiscussioneAperta> for DiscussioneAperta {
     fn from(d: m4tr1x_feed::DiscussioneAperta) -> Self {
         Self {
             discussione: d.discussione.into(),
-            risposte: d.risposte.into_iter().map(|p| Post { id: p.id, autore: p.autore, creato: p.creato, testo: p.testo, nome: p.nome, bandierine: vec![], mi_piace: 0, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None }).collect(),
+            risposte: d.risposte.into_iter().map(|p| Post { id: p.id, autore: p.autore, creato: p.creato, testo: p.testo, nome: p.nome, bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None }).collect(),
             bandierine_disponibili: false,
         }
     }
@@ -511,7 +515,7 @@ mod prove_bandierine {
     use super::*;
 
     fn post(id: &str) -> Post {
-        Post { id: id.repeat(64), autore: "f".repeat(64), creato: 1, testo: "ciao".into(), nome: None, bandierine: vec![], mi_piace: 0, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None }
+        Post { id: id.repeat(64), autore: "f".repeat(64), creato: 1, testo: "ciao".into(), nome: None, bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None, ricondiviso_da: None, ricondivisione: None }
     }
 
     #[test]
@@ -545,7 +549,7 @@ mod prove_bandierine {
         assert_eq!(aperta.risposte[0].bandierine[0].categoria, "odio");
         assert!(aperta.risposte[1].bandierine.is_empty());
         let scheda = |id: &str| Media {
-            id: id.repeat(64), autore: "f".repeat(64), nome: None, testo: "x".into(), creato: 1, bandierine: vec![], mi_piace: 0, mio_mi_piace: None,
+            id: id.repeat(64), autore: "f".repeat(64), nome: None, testo: "x".into(), creato: 1, bandierine: vec![], mi_piace: 0, mi_piace_oltre: false, mio_mi_piace: None,
             file: FileMedia { sha256: "e".repeat(64), mime: "video/mp4".into(), dimensione: 1, sezione: "signal".into(), titolo: "t".into(), pezzi: vec![], misure: vec![], celle: false },
         };
         let g = Galleria { media: vec![scheda("b"), scheda("a")], scartati: 0, bandierine_disponibili: false }.con_bandierine(Some(&b));

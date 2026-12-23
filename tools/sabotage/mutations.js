@@ -775,6 +775,12 @@ module.exports = [
     find: "      if (mia) { await invoke('cancella', { id: mia });", replace: "      if (mia) { await invoke('cancella', { id });", test: T("inv-69-mi-piace") },
   { id: "piace-senza-identita", rule: "I-69", name: "senza identità il tasto prova a firmare", file: "app/ui/main.js",
     find: "  if (!identita) { b.disabled = true;", replace: "  if (false) { b.disabled = true;", test: T("inv-69-mi-piace") },
+  { id: "piace-gruppo-pieno", rule: "I-69", name: "un contenuto molto apprezzato falsa il conto degli altri", file: "app/feed/src/lib.rs",
+    find: "                if gruppo.len() > 1 {", replace: "                if gruppo.len() > 100 {", test: T("inv-69-mi-piace"), timeoutMs: 1800000 },
+  { id: "piace-almeno-taciuto", rule: "I-69", name: "un conto incompleto dato per esatto dal lato Rust", file: "app/feed/src/lib.rs",
+    find: "                    conti.entry(id.clone()).or_default().oltre = true;", replace: "                    conti.entry(id.clone()).or_default().oltre = false;", test: T("inv-69-mi-piace"), timeoutMs: 1800000 },
+  { id: "piace-almeno-nascosto", rule: "I-69", name: "l'interfaccia nasconde il + di un conto incompleto", file: "app/ui/main.js",
+    find: "  const piu = c.mi_piace_oltre === true ? '+' : ''", replace: "  const piu = ''", test: T("inv-69-mi-piace") },
   // I-70, chi segui (26/11/2026)
   { id: "segui-te-stesso", rule: "I-70", name: "si può seguire te stesso", file: "app/shell/src/seguiti.rs",
     find: "        if mia == Some(chiave.as_str()) {\n            return Err(\"non puoi seguire te stesso\".into());", replace: "        if false {\n            return Err(\"non puoi seguire te stesso\".into());", test: T("inv-70-seguiti"), timeoutMs: 1800000 },

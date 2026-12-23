@@ -582,14 +582,15 @@ function tastoMiPiace(c) {
   const id = String(c.id)
   if (!CHIAVE.test(id)) return null
   let quante = Number(c.mi_piace) || 0
+  const piu = c.mi_piace_oltre === true ? '+' : '' // il nodo ne ha altri: "500+" (I-69)
   let mia = typeof c.mio_mi_piace === 'string' && CHIAVE.test(c.mio_mi_piace) ? c.mio_mi_piace : null
   const b = document.createElement('button')
   b.type = 'button'
   b.className = 'tasto-azione mi-piace'
   const disegna = () => {
-    b.textContent = `${mia ? '♥' : '♡'} ${quante}`
+    b.textContent = `${mia ? '♥' : '♡'} ${quante}${piu}`
     b.setAttribute('aria-pressed', mia ? 'true' : 'false')
-    b.setAttribute('aria-label', mia ? `Ti piace (${quante}). Tocca per togliere` : `Mi piace (${quante})`)
+    b.setAttribute('aria-label', mia ? `Ti piace (${quante}${piu}). Tocca per togliere` : `Mi piace (${quante}${piu})`)
   }
   disegna()
   if (!identita) { b.disabled = true; b.title = 'Serve un\'identità per mettere mi piace'; return b }
