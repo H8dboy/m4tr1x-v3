@@ -23,7 +23,7 @@ getrandom = "=0.3.4"
 # Senza funzioni predefinite: niente `connect` (aprirebbe socket TCP propri) e niente TLS.
 tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
 futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 
 [features]
 # relay finto per le prove di chi usa il trasporto (src/prova.rs); mai nell'app
