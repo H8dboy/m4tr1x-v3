@@ -10,8 +10,8 @@ description = "Messaggi privati M4TR1X (F5): NIP-17 (gift wrap NIP-59 + cifratur
 [dependencies]
 m4tr1x-protocol = { path = "../protocol" }
 m4tr1x-identity = { path = "../identity" }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 thiserror = "=2.0.21"
 chacha20 = "=0.10.2"
 hmac = "=0.12.1"

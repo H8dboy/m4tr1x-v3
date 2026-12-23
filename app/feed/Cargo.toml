@@ -10,8 +10,8 @@ description = "Feed dell'app M4TR1X: ultimi post del nodo via Tor, verificati in
 [dependencies]
 m4tr1x-transport = { path = "../transport" }
 m4tr1x-protocol = { path = "../protocol" }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 tokio = { version = "=1.53.3", default-features = false, features = ["time"] }
 
 [dev-dependencies]

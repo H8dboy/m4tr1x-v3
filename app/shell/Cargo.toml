@@ -17,8 +17,8 @@ tauri-build = { version = "=2.7.3", features = [] }
 
 [dependencies]
 tauri = { version = "=2.12.4", features = [] }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 m4tr1x-transport = { path = "../transport" }
 m4tr1x-identity = { path = "../identity" }
 # registro dei crash su file, senza dati dell'utente
