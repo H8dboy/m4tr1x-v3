@@ -197,7 +197,7 @@ module.exports = [
   { id: 'i36-fetch', rule: 'I-36', name: 'richiesta di rete dall\'interfaccia', file: 'app/ui/main.js',
     find: "    const s = await invoke('stato')", replace: "    const s = await (await fetch('http://192.0.2.1/stato')).json()", test: T('inv-36-transport-only') },
   { id: 'i36-dep', rule: 'I-36', name: 'libreria HTTP nel guscio', file: 'app/shell/Cargo.toml',
-    find: 'serde_json = "=1.0.154"\n', replace: 'serde_json = "=1.0.154"\nreqwest = "=0.12.24"\n', test: T('inv-36-transport-only') },
+    find: 'serde_json = "=1.0.157"\n', replace: 'serde_json = "=1.0.157"\nreqwest = "=0.12.24"\n', test: T('inv-36-transport-only') },
   { id: 'i36-socket', rule: 'I-36', name: 'socket nel codice del guscio', file: 'app/shell/src/lib.rs',
     find: 'pub mod api;\n', replace: 'pub mod api;\n#[allow(unused_imports)]\nuse std::net::TcpStream;\n', test: T('inv-36-transport-only') },
   // B (runtime): OnionV3::parse non deve accettare host in chiaro; lo prende il test unitario onion.rs via inv-36
