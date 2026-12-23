@@ -53,7 +53,12 @@ async fn relay_finto_core<S: AsyncRead + AsyncWrite + Unpin>(flusso: S, eventi: 
                 let id = a.get(1).cloned().unwrap_or(Value::Null);
                 // col nodo vero il filtro (kinds, authors, ids) vale; `filtra=false` simula un relay che manda tutto
                 let filtro = a.get(2).cloned().unwrap_or(Value::Null);
-                let copia: Vec<Value> = eventi.lock().unwrap().iter().filter(|e| !filtra || passa(&filtro, e)).cloned().collect();
+                let mut copia: Vec<Value> = eventi.lock().unwrap().iter().filter(|e| !filtra || passa(&filtro, e)).cloned().collect();
+                // `limit` come il nodo vero: oltre il limite solo i più recenti
+                if let Some(limite) = filtro.get("limit").and_then(Value::as_u64).and_then(|l| usize::try_from(l).ok()).filter(|&l| filtra && copia.len() > l) {
+                    copia.sort_by_key(|e| std::cmp::Reverse(e.get("created_at").and_then(Value::as_u64)));
+                    copia.truncate(limite);
+                }
                 for e in &copia {
                     if ws.send(Message::text(json!(["EVENT", id, e]).to_string())).await.is_err() {
                         return;

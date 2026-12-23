@@ -59,6 +59,8 @@ test('I-69 (2-3): conto verificato nel lato Rust, firma con tag_mi_piace', { ski
     const out = (r.stdout || '') + (r.stderr || '')
     assert.equal(r.status, 0, out.slice(-4000))
     assert.match(out, new RegExp(`${prova} \\.\\.\\. ok`), `manca o fallisce la prova ${prova}`)
+    if (args.includes('mi_piace')) for (const p of ['un_contenuto_molto_apprezzato_non_falsa_il_conto_degli_altri', 'se_il_nodo_cade_a_meta_i_conti_restano_ma_segnati_almeno'])
+      assert.match(out, new RegExp(`${p} \\.\\.\\. ok`), `manca o fallisce la prova ${p}`)
   }
   const lib = fs.readFileSync(path.join(app, 'shell', 'src', 'lib.rs'), 'utf8').replace(/\/\/[^\n]*/g, '')
   const cmd = /async fn mi_piace\([\s\S]*?\n}\n/.exec(lib)
@@ -110,6 +112,8 @@ test('I-69 (4): ♡ mette il mi piace, ♥ toglie la TUA reazione', async () => 
   await b.on.click({ stopPropagation() {} })
   assert.equal(JSON.stringify(chiamate[1]), JSON.stringify(['cancella', { id: REAZ }]), 'non cancella la reazione giusta')
   assert.equal(b.textContent, '♡ 2')
+  // conto incompleto: "500+", mai un numero dato per esatto
+  assert.equal(cuore(voce({ mi_piace: 500, mi_piace_oltre: true })).textContent, '♡ 500+')
   // una reazione "mia" con un id storto non si cancella
   const s = cuore(voce({ mi_piace: 1, mio_mi_piace: '<x>' }))
   assert.equal(s.textContent, '♡ 1')

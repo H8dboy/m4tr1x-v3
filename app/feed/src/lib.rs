@@ -252,6 +252,8 @@ pub async fn bandierine<T: Transport>(t: &T, nodo: &OnionV3, ids: &[String]) -> 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Reazioni {
     pub quante: u32,
+    /// il nodo ne ha altre oltre a quelle verificate qui: `quante` è un "almeno" (l'interfaccia scrive "500+")
+    pub oltre: bool,
     pub mia: Option<String>,
 }
 
@@ -280,18 +282,53 @@ pub fn conta_mi_piace(grezzi: Vec<Value>, rete: Rete, ids: &[String], mia: Optio
     chi.into_iter()
         .map(|(id, p)| {
             let mia = mie.remove(&id).map(|(_, r)| r);
-            (id, Reazioni { quante: u32::try_from(p.len()).unwrap_or(u32::MAX), mia })
+            (id, Reazioni { quante: u32::try_from(p.len()).unwrap_or(u32::MAX), oltre: false, mia })
         })
         .collect()
 }
 
 /// I "mi piace" dei contenuti `ids`, a gruppi di 100. Sono un di più: chi chiama mostra i contenuti anche senza.
+/// Una risposta PIENA (500 eventi) può aver lasciato fuori qualcosa: il gruppo si divide a metà e si richiede, finché
+/// ogni contenuto molto apprezzato resta da solo e non falsa il conto degli altri. Un contenuto da solo che riempie la
+/// risposta resta "almeno" (`oltre`): il numero esatto lo saprebbe solo il nodo, e non gli si crede sulla parola.
+/// Limite dichiarato: oltre i 500 la TUA reazione, se vecchia, può non essere tra quelle lette (♡ invece di ♥).
+/// Tutti i giri insieme stanno in `BUDGET_BANDIERINE`.
 pub async fn mi_piace<T: Transport>(t: &T, nodo: &OnionV3, rete: Rete, ids: &[String], mia: Option<&str>) -> Result<std::collections::HashMap<String, Reazioni>, NonRaggiungibile> {
+    let inizio = std::time::Instant::now();
     let mut tutte = std::collections::HashMap::new();
-    for gruppo in ids.chunks(100) {
-        let filtro = json!({ "kinds": [m4tr1x_protocol::KIND_REAZIONE], "#e": gruppo, "limit": QUANTE_REAZIONI });
-        let grezzi = richiedi(t, nodo, &[filtro], BUDGET_BANDIERINE, |_| {}).await?.into_iter().flatten().collect();
-        tutte.extend(conta_mi_piace(grezzi, rete, gruppo, mia));
+    let mut gruppi: Vec<&[String]> = ids.chunks(100).collect();
+    let mut primo_giro = true;
+    while !gruppi.is_empty() {
+        let resta = BUDGET_BANDIERINE.saturating_sub(inizio.elapsed());
+        let filtri: Vec<Value> = gruppi.iter().map(|g| json!({ "kinds": [m4tr1x_protocol::KIND_REAZIONE], "#e": g, "limit": QUANTE_REAZIONI })).collect();
+        let risposte = match richiedi(t, nodo, &filtri, resta, |_| {}).await {
+            Ok(r) => r,
+            Err(e) if primo_giro => return Err(e),
+            // i conti del giro prima restano, segnati "almeno"
+            Err(_) => break,
+        };
+        primo_giro = false;
+        let mut prossimi = vec![];
+        for (gruppo, grezzi) in gruppi.into_iter().zip(risposte) {
+            let pieno = grezzi.len() as u64 >= QUANTE_REAZIONI;
+            let mut conti = conta_mi_piace(grezzi, rete, gruppo, mia);
+            if pieno {
+                for id in gruppo {
+                    conti.entry(id.clone()).or_default().oltre = true;
+                }
+                if gruppo.len() > 1 {
+                    let (a, b) = gruppo.split_at(gruppo.len() / 2);
+                    prossimi.extend([a, b]);
+                }
+            } else {
+                // un conto completo toglie l'"almeno" del giro prima, anche a chi non ha nessun mi piace
+                for id in gruppo {
+                    conti.entry(id.clone()).or_default();
+                }
+            }
+            tutte.extend(conti);
+        }
+        gruppi = prossimi;
     }
     Ok(tutte)
 }

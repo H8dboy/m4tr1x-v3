@@ -179,6 +179,10 @@
     Suite locale dopo I-73: 321 verdi, 0 falliti. Sabotaggi nuovi tutti presi (7+7+9+7+7+7+4+8). Lezioni: mai unire due righe guardate da una prova di un'altra regola (I-66); un sabotaggio che non compila non vale; ogni `find` una volta sola (si vede subito in `sabotage-applicabili`).
     **Resta per gli store, fuori dal codice:** informativa privacy e termini, schede degli store, contatto per le segnalazioni (DSA), età minima, account sviluppatore. **Resta nel codice:** F7 (mance/H8/shop/boost: prima parere legale e SRLS, Q20) e film lunghi in HLS (F6).
 
+### 23/12/2026 — conto dei mi piace oltre 500
+
+106. **Trovato con una simulazione di lancio (3 autori, 3000 spettatori finti su un nodo locale, senza Tor):** l'app chiedeva al massimo 500 reazioni per GRUPPO di 100 contenuti, quindi un contenuto molto apprezzato falsava il conto degli altri e poteva nascondere il tuo ♥. Ora `mi_piace` divide a metà i gruppi con la risposta piena; il contenuto che da solo passa 500 si mostra «500+» (`mi_piace_oltre`). Scartato il conteggio fatto dal nodo: andrebbe creduto sulla parola (I-69). **Resta uguale, da fare a parte:** risposte del forum e notifiche hanno lo stesso tetto di 500.
+
 ## Prossimo (dal 12/11/2026)
 
 **Prima di tutto (decisione del fondatore, 12/11): il codec a celle.** Stato al 12/11 pomeriggio in `app/celle/README.md`: foto a
